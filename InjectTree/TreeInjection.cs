@@ -49,9 +49,6 @@ internal sealed class TreeInjection : IDisposable
         for (var i = _nodes.Count - 1; i >= 0; i--)
         {
             var node = _nodes[i];
-            if (node is null)
-                continue;
-
             foreach (var (property, _) in InjectedPropertyCache.GetInjectedProperties(node.GetType()))
             {
                 try
