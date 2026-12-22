@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Linq;
-using System.Reflection;
 
 namespace InjectTree;
 
@@ -22,15 +21,8 @@ public sealed class DefaultLeafPropertyInjectionStrategy : ILeafPropertyInjectio
             throw new ArgumentNullException(nameof(parameters));
 
         var instanceType = instance.GetType();
-        foreach (var property in instanceType.GetProperties(BindingFlags.Instance | BindingFlags.Public))
+        foreach (var (property, attribute) in InjectedPropertyCache.GetInjectedProperties(instanceType))
         {
-            if (!property.CanWrite)
-                continue;
-
-            var attribute = property.GetCustomAttribute<InjectedLeafPropertyAttribute>();
-            if (attribute is null)
-                continue;
-
             var value = parameters.FirstOrDefault(parameter => property.PropertyType.IsInstanceOfType(parameter)) ??
                         _serviceProvider.GetService(property.PropertyType);
 

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace InjectTree;
@@ -55,15 +54,8 @@ internal sealed class TreeInjection : IDisposable
             if (node is null)
                 continue;
 
-            foreach (var property in node.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public))
+            foreach (var (property, _) in InjectedPropertyCache.GetInjectedProperties(node.GetType()))
             {
-                if (!property.CanWrite)
-                    continue;
-
-                var attribute = property.GetCustomAttribute<InjectedLeafPropertyAttribute>();
-                if (attribute is null)
-                    continue;
-
                 try
                 {
                     object? value = null;
