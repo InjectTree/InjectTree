@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace InjectTree;
@@ -78,9 +79,8 @@ public static class InjectTreeUtilities
         var nullLeafPropertyInjectionStrategy = new NullLeafPropertyInjectionStrategy();
         var treeTraversalStrategy = serviceProvider.GetRequiredService<ITreeTraversalStrategy>();
 
-        foreach (var node in treeTraversalStrategy.EnumerateNodes(root, serviceProvider))
-        {
-            nullLeafPropertyInjectionStrategy.Inject(node);
-        }
+        // The whole tree is listed first, as it is reset from the leaves to the root.
+        var nodes = treeTraversalStrategy.EnumerateNodes(root, serviceProvider).Cast<object>().ToList();
+        nullLeafPropertyInjectionStrategy.InjectAll(nodes);
     }
 }
