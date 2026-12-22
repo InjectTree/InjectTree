@@ -6,7 +6,7 @@ namespace InjectTree;
 
 internal sealed class TreeInjection : IDisposable
 {
-    private readonly List<object> _nodes = new();
+    private readonly List<object> _nodes = [];
 
     private bool _isDisposed;
 
@@ -19,9 +19,8 @@ internal sealed class TreeInjection : IDisposable
         {
             foreach (var node in treeTraversalStrategy.EnumerateNodes(root))
             {
-                // Recorded before injection, so that a partially injected node is reset too.
-                _nodes.Add(node!);
-                leafPropertyInjectionStrategy.Inject(node!, parameters);
+                _nodes.Add(node);
+                leafPropertyInjectionStrategy.Inject(node, parameters);
             }
         }
         catch (Exception injectionException)
@@ -46,7 +45,6 @@ internal sealed class TreeInjection : IDisposable
 
         _isDisposed = true;
 
-        // Nodes are reset in reverse order, from the leaves to the root.
         var exceptions = new List<Exception>();
         for (var i = _nodes.Count - 1; i >= 0; i--)
         {
