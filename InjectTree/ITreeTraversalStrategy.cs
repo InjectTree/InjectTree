@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections;
+﻿using System.Collections;
 
 namespace InjectTree;
 
@@ -12,7 +11,6 @@ public interface ITreeTraversalStrategy
     /// Enumerates all nodes of a tree starting from the given root.
     /// </summary>
     /// <param name="root">The root node.</param>
-    /// <param name="serviceProvider">The service provider used to resolve branch providers.</param>
     /// <returns>An enumerable sequence of all nodes in the tree.</returns>
-    IEnumerable EnumerateNodes(object root, IServiceProvider serviceProvider);
+    IEnumerable EnumerateNodes(object root);
 }

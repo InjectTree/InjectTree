@@ -6,13 +6,17 @@ namespace InjectTree;
 
 public sealed class DefaultLeafPropertyInjectionStrategy : ILeafPropertyInjectionStrategy
 {
-    public void Inject(object instance, IServiceProvider serviceProvider, params object[] parameters)
+    private readonly IServiceProvider _serviceProvider;
+
+    public DefaultLeafPropertyInjectionStrategy(IServiceProvider serviceProvider)
+    {
+        _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
+    }
+
+    public void Inject(object instance, params object[] parameters)
     {
         if (instance is null)
             throw new ArgumentNullException(nameof(instance));
-
-        if (serviceProvider is null)
-            throw new ArgumentNullException(nameof(serviceProvider));
 
         if (parameters is null)
             throw new ArgumentNullException(nameof(parameters));
@@ -28,7 +32,7 @@ public sealed class DefaultLeafPropertyInjectionStrategy : ILeafPropertyInjectio
                 continue;
 
             var value = parameters.FirstOrDefault(parameter => property.PropertyType.IsInstanceOfType(parameter)) ??
-                        serviceProvider.GetService(property.PropertyType);
+                        _serviceProvider.GetService(property.PropertyType);
 
             if (value is null)
             {
