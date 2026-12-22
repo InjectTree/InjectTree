@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -8,20 +7,36 @@ namespace InjectTree;
 
 internal sealed class TreeInjection : IDisposable
 {
-    private readonly object _root;
-    private readonly ITreeTraversalStrategy _treeTraversalStrategy;
+    private readonly List<object> _nodes = new();
 
     private bool _isDisposed;
 
     public TreeInjection(object root, IServiceProvider serviceProvider, object[] parameters)
     {
-        _root = root;
-        _treeTraversalStrategy = serviceProvider.GetRequiredService<ITreeTraversalStrategy>();
+        var treeTraversalStrategy = serviceProvider.GetRequiredService<ITreeTraversalStrategy>();
         var leafPropertyInjectionStrategy = serviceProvider.GetRequiredService<ILeafPropertyInjectionStrategy>();
 
-        foreach (var node in _treeTraversalStrategy.EnumerateNodes(root))
+        try
         {
-            leafPropertyInjectionStrategy.Inject(node, parameters);
+            foreach (var node in treeTraversalStrategy.EnumerateNodes(root))
+            {
+                // Recorded before injection, so that a partially injected node is reset too.
+                _nodes.Add(node!);
+                leafPropertyInjectionStrategy.Inject(node!, parameters);
+            }
+        }
+        catch (Exception injectionException)
+        {
+            try
+            {
+                Dispose();
+            }
+            catch (AggregateException resetException)
+            {
+                throw new AggregateException(injectionException, resetException);
+            }
+
+            throw;
         }
     }
 
@@ -32,13 +47,11 @@ internal sealed class TreeInjection : IDisposable
 
         _isDisposed = true;
 
-        // The whole tree is listed first, as it is reset from the leaves to the root.
-        var nodes = _treeTraversalStrategy.EnumerateNodes(_root).Cast<object>().ToList();
-
+        // Nodes are reset in reverse order, from the leaves to the root.
         var exceptions = new List<Exception>();
-        for (var i = nodes.Count - 1; i >= 0; i--)
+        for (var i = _nodes.Count - 1; i >= 0; i--)
         {
-            var node = nodes[i];
+            var node = _nodes[i];
             if (node is null)
                 continue;
 
@@ -66,6 +79,8 @@ internal sealed class TreeInjection : IDisposable
                 }
             }
         }
+
+        _nodes.Clear();
 
         if (exceptions.Count > 0)
             throw new AggregateException("Some injected properties could not be reset.", exceptions);

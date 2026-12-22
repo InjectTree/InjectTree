@@ -71,18 +71,9 @@ var services = new ServiceCollection();
 services.AddInjectTree();
 services.AddSingleton<ILogger, ConsoleLogger>();
 
-// Register MainForm so it gets created + injected in one call
-services.AddTreeSingleton<MainForm>();
-
 var provider = services.BuildServiceProvider();
-var form = provider.GetRequiredService<MainForm>();
-```
-
-**3. Or inject an existing instance directly:**
-
-```csharp
-var form = new MainForm();
-InjectTreeUtilities.InjectTree(form, provider);
+var form = ActivatorUtilities.CreateInstance<MainForm>(provider);
+var injection = InjectTreeUtilities.InjectTree(form, provider);
 ```
 
 ## How the tree is walked
@@ -127,18 +118,21 @@ public IOptionalService Optional { get; set; }
 | `IBranchProvider` | Custom strategy to discover children of any node type, without implementing an interface on it. |
 | `ITreeTraversalStrategy` / `DefaultTreeTraversalStrategy` | Controls how the tree is walked (default: breadth-first, cycle-safe). |
 | `ILeafPropertyInjectionStrategy` / `DefaultLeafPropertyInjectionStrategy` | Controls how each node's properties are resolved and set. |
-| `InjectTreeUtilities` | Static entry points: `CreateInstance<T>`, `InjectTree`, `InjectTreeWithNull`. |
-| `ServiceCollectionTreeExtensions` | DI registration helpers: `AddInjectTree`, `AddBranchProvider`, `AddTree{Singleton,Scoped,Transient}`. |
+| `InjectTreeUtilities` | Static entry points: `InjectTree`, which returns an `IDisposable` that resets the tree. |
+| `ServiceCollectionTreeExtensions` | DI registration helpers: `AddInjectTree`, `AddBranchProvider`. |
 
 Both traversal and injection strategies are registered as regular DI services, so you can swap in your own implementation of `ITreeTraversalStrategy` or `ILeafPropertyInjectionStrategy` if the defaults don't fit your scenario.
 
 ## Resetting a tree
 
-To clear all injected properties back to their default value (e.g. before disposing a form) without touching the DI container:
+`InjectTree` returns an `IDisposable`. Disposing it resets the injected properties of the nodes visited during the injection, without using the service provider, so it works even after the provider has been disposed.
 
 ```csharp
-InjectTreeUtilities.InjectTreeWithNull(form, provider);
+var injection = InjectTreeUtilities.InjectTree(form, provider);
+form.FormClosed += (_, _) => injection.Dispose();
 ```
+
+Nodes are reset from the leaves to the root. A failing setter does not stop the reset: all errors are thrown together in an `AggregateException`. If the injection itself fails, what was already injected is reset.
 
 ## License
 

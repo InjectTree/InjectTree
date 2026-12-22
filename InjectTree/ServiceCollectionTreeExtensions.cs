@@ -30,7 +30,8 @@ public static class ServiceCollectionTreeExtensions
     public static IServiceCollection AddInjectTree(this IServiceCollection services)
     {
         return services
-            .AddSingleton<ILeafPropertyInjectionStrategy, DefaultLeafPropertyInjectionStrategy>()
+            // Transient, so that it receives the service provider of the current scope.
+            .AddTransient<ILeafPropertyInjectionStrategy, DefaultLeafPropertyInjectionStrategy>()
             .AddSingleton<ITreeTraversalStrategy, DefaultTreeTraversalStrategy>()
             .AddBranchProvider<IInjectedTreeNode>(n => n.GetBranches());
     }
