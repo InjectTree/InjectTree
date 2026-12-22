@@ -43,10 +43,13 @@ internal sealed class TreeInjection : IDisposable
 
         _disposed = true;
 
-        var nullStrategy = new NullLeafPropertyInjectionStrategy();
-        foreach (var node in _nodes)
-            nullStrategy.Inject(node);
-
-        _nodes.Clear();
+        try
+        {
+            new NullLeafPropertyInjectionStrategy().InjectAll(_nodes);
+        }
+        finally
+        {
+            _nodes.Clear();
+        }
     }
 }

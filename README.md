@@ -134,7 +134,7 @@ Both traversal and injection strategies are registered as regular DI services, s
 
 ## Resetting a tree
 
-`InjectTree` and `CreateInstance` return an `IDisposable`. Disposing it resets every injected property of the visited nodes, without using the service provider, so it works even after the provider has been disposed.
+`InjectTree` and `CreateInstance` return an `IDisposable`. Disposing it resets every injected property of the visited nodes, without using the service provider, so it works even after the provider has been disposed. Nodes are reset from the leaves to the root. A failing setter does not stop the reset: all errors are thrown together in an `AggregateException`.
 
 ```csharp
 var injection = InjectTreeUtilities.InjectTree(form, provider);
