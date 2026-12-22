@@ -127,6 +127,7 @@ public IOptionalService Optional { get; set; }
 | `IBranchProvider` | Custom strategy to discover children of any node type, without implementing an interface on it. |
 | `ITreeTraversalStrategy` / `DefaultTreeTraversalStrategy` | Controls how the tree is walked (default: breadth-first, cycle-safe). |
 | `ILeafPropertyInjectionStrategy` / `DefaultLeafPropertyInjectionStrategy` | Controls how each node's properties are resolved and set. |
+| `TreeInjection` | Disposable, transient service: injects a tree and resets it on `Dispose()`, without using the service provider. |
 | `InjectTreeUtilities` | Static entry points: `CreateInstance<T>`, `InjectTree`, `InjectTreeWithNull`. |
 | `ServiceCollectionTreeExtensions` | DI registration helpers: `AddInjectTree`, `AddBranchProvider`, `AddTree{Singleton,Scoped,Transient}`. |
 
@@ -139,6 +140,18 @@ To clear all injected properties back to their default value (e.g. before dispos
 ```csharp
 InjectTreeUtilities.InjectTreeWithNull(form, provider);
 ```
+
+## Resetting a tree after the provider is disposed
+
+`InjectTreeWithNull` needs a live service provider. When the reset can happen during shutdown, use a `TreeInjection` instead: it remembers the injected nodes and resets them on `Dispose()`.
+
+```csharp
+var injection = provider.GetRequiredService<TreeInjection>();
+injection.Inject(form);
+form.FormClosed += (_, _) => injection.Dispose();
+```
+
+The container keeps a reference to every disposable transient it creates, until the provider (or scope) is disposed. Disposing a `TreeInjection` releases the nodes it holds; an injection that is never disposed is reset when the container is disposed.
 
 ## License
 

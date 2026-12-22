@@ -2,21 +2,20 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace InjectTree;
 
 public sealed class DefaultTreeTraversalStrategy : ITreeTraversalStrategy
 {
-    public IEnumerable EnumerateNodes(object root, IServiceProvider serviceProvider)
+    public IEnumerable EnumerateNodes(object root, IEnumerable<IBranchProvider> branchProviders)
     {
         if (root is null)
             throw new ArgumentNullException(nameof(root));
 
-        if (serviceProvider is null)
-            throw new ArgumentNullException(nameof(serviceProvider));
+        if (branchProviders is null)
+            throw new ArgumentNullException(nameof(branchProviders));
 
-        var branchProviders = serviceProvider.GetServices<IBranchProvider>().ToArray();
+        var providers = branchProviders.ToArray();
 
         var discovered = new HashSet<object>();
         var queue = new Queue<object>();
@@ -29,7 +28,7 @@ public sealed class DefaultTreeTraversalStrategy : ITreeTraversalStrategy
             var current = queue.Dequeue();
             yield return current;
 
-            foreach (var branchProvider in branchProviders)
+            foreach (var branchProvider in providers)
             {
                 foreach (var branch in branchProvider.GetBranches(current))
                 {

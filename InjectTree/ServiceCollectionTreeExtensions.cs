@@ -32,7 +32,8 @@ public static class ServiceCollectionTreeExtensions
         return services
             .AddSingleton<ILeafPropertyInjectionStrategy, DefaultLeafPropertyInjectionStrategy>()
             .AddSingleton<ITreeTraversalStrategy, DefaultTreeTraversalStrategy>()
-            .AddBranchProvider<IInjectedTreeNode>(n => n.GetBranches());
+            .AddBranchProvider<IInjectedTreeNode>(n => n.GetBranches())
+            .AddTransient<TreeInjection>();
     }
 
     /// <summary>

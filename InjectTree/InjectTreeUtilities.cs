@@ -54,8 +54,9 @@ public static class InjectTreeUtilities
 
         var leafPropertyInjectionStrategy = serviceProvider.GetRequiredService<ILeafPropertyInjectionStrategy>();
         var treeTraversalStrategy = serviceProvider.GetRequiredService<ITreeTraversalStrategy>();
+        var branchProviders = serviceProvider.GetServices<IBranchProvider>();
 
-        foreach (var node in treeTraversalStrategy.EnumerateNodes(root, serviceProvider))
+        foreach (var node in treeTraversalStrategy.EnumerateNodes(root, branchProviders))
         {
             leafPropertyInjectionStrategy.Inject(node, serviceProvider, parameters);
         }
@@ -77,8 +78,9 @@ public static class InjectTreeUtilities
 
         var nullLeafPropertyInjectionStrategy = new NullLeafPropertyInjectionStrategy();
         var treeTraversalStrategy = serviceProvider.GetRequiredService<ITreeTraversalStrategy>();
+        var branchProviders = serviceProvider.GetServices<IBranchProvider>();
 
-        foreach (var node in treeTraversalStrategy.EnumerateNodes(root, serviceProvider))
+        foreach (var node in treeTraversalStrategy.EnumerateNodes(root, branchProviders))
         {
             nullLeafPropertyInjectionStrategy.Inject(node);
         }
