@@ -16,11 +16,13 @@ public static class InjectTreeUtilities
     /// </summary>
     /// <typeparam name="TRoot">The type of the root object to create and inject.</typeparam>
     /// <param name="serviceProvider">The service provider used to resolve dependencies.</param>
+    /// <param name="instance">The created and injected instance.</param>
     /// <param name="parameters">Optional extra parameters to pass to the injection process.</param>
     /// <returns>
-    /// An instance of <typeparamref name="TRoot"/> with all injectable leaves in its object tree injected.
+    /// A handle that resets the injected properties when disposed, without using the service provider.
     /// </returns>
-    public static TRoot CreateInstance<TRoot>(IServiceProvider serviceProvider, params object[] parameters)
+    public static IDisposable CreateInstance<TRoot>(IServiceProvider serviceProvider, out TRoot instance,
+        params object[] parameters)
         where TRoot : class
     {
         if (serviceProvider is null)
@@ -29,9 +31,8 @@ public static class InjectTreeUtilities
         if (parameters is null)
             throw new ArgumentNullException(nameof(parameters));
 
-        var instance = ActivatorUtilities.CreateInstance<TRoot>(serviceProvider);
-        InjectTree(instance, serviceProvider, parameters);
-        return instance;
+        instance = ActivatorUtilities.CreateInstance<TRoot>(serviceProvider);
+        return InjectTree(instance, serviceProvider, parameters);
     }
 
     /// <summary>
@@ -41,7 +42,10 @@ public static class InjectTreeUtilities
     /// <param name="root">The root object to start tree traversal and injection from.</param>
     /// <param name="serviceProvider">The service provider used to resolve dependencies.</param>
     /// <param name="parameters">Optional extra parameters to pass to the injection process.</param>
-    public static void InjectTree(object root, IServiceProvider serviceProvider, params object[] parameters)
+    /// <returns>
+    /// A handle that resets the injected properties when disposed, without using the service provider.
+    /// </returns>
+    public static IDisposable InjectTree(object root, IServiceProvider serviceProvider, params object[] parameters)
     {
         if (root is null)
             throw new ArgumentNullException(nameof(root));
@@ -52,37 +56,17 @@ public static class InjectTreeUtilities
         if (parameters is null)
             throw new ArgumentNullException(nameof(parameters));
 
-        var leafPropertyInjectionStrategy = serviceProvider.GetRequiredService<ILeafPropertyInjectionStrategy>();
-        var treeTraversalStrategy = serviceProvider.GetRequiredService<ITreeTraversalStrategy>();
-        var branchProviders = serviceProvider.GetServices<IBranchProvider>();
-
-        foreach (var node in treeTraversalStrategy.EnumerateNodes(root, branchProviders))
+        var injection = ActivatorUtilities.CreateInstance<TreeInjection>(serviceProvider);
+        try
         {
-            leafPropertyInjectionStrategy.Inject(node, serviceProvider, parameters);
+            injection.Inject(root, parameters);
         }
-    }
-
-    /// <summary>
-    /// Traverses the tree starting from the root object and injects null values into
-    /// the injectable leaves. This uses the registered <see cref="ITreeTraversalStrategy"/>.
-    /// </summary>
-    /// <param name="root">The root object to start tree traversal from.</param>
-    /// <param name="serviceProvider">The service provider used to resolve the traversal strategy.</param>
-    public static void InjectTreeWithNull(object root, IServiceProvider serviceProvider)
-    {
-        if (root is null)
-            throw new ArgumentNullException(nameof(root));
-
-        if (serviceProvider is null)
-            throw new ArgumentNullException(nameof(serviceProvider));
-
-        var nullLeafPropertyInjectionStrategy = new NullLeafPropertyInjectionStrategy();
-        var treeTraversalStrategy = serviceProvider.GetRequiredService<ITreeTraversalStrategy>();
-        var branchProviders = serviceProvider.GetServices<IBranchProvider>();
-
-        foreach (var node in treeTraversalStrategy.EnumerateNodes(root, branchProviders))
+        catch
         {
-            nullLeafPropertyInjectionStrategy.Inject(node);
+            injection.Dispose();
+            throw;
         }
+
+        return injection;
     }
 }

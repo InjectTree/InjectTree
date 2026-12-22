@@ -32,8 +32,7 @@ public static class ServiceCollectionTreeExtensions
         return services
             .AddSingleton<ILeafPropertyInjectionStrategy, DefaultLeafPropertyInjectionStrategy>()
             .AddSingleton<ITreeTraversalStrategy, DefaultTreeTraversalStrategy>()
-            .AddBranchProvider<IInjectedTreeNode>(n => n.GetBranches())
-            .AddTransient<TreeInjection>();
+            .AddBranchProvider<IInjectedTreeNode>(n => n.GetBranches());
     }
 
     /// <summary>
@@ -45,7 +44,7 @@ public static class ServiceCollectionTreeExtensions
     public static IServiceCollection AddTreeSingleton<TRoot>(this IServiceCollection services)
         where TRoot : class
     {
-        return services.AddSingleton<TRoot>(sp => InjectTreeUtilities.CreateInstance<TRoot>(sp));
+        return services.AddSingleton<TRoot>(sp => CreateTreeService<TRoot>(sp));
     }
 
     /// <summary>
@@ -59,7 +58,7 @@ public static class ServiceCollectionTreeExtensions
         where TService : class
         where TImplementation : class, TService
     {
-        return services.AddSingleton<TService>(sp => InjectTreeUtilities.CreateInstance<TImplementation>(sp));
+        return services.AddSingleton<TService>(sp => CreateTreeService<TImplementation>(sp));
     }
 
     /// <summary>
@@ -71,7 +70,7 @@ public static class ServiceCollectionTreeExtensions
     public static IServiceCollection AddTreeScoped<TRoot>(this IServiceCollection services)
         where TRoot : class
     {
-        return services.AddScoped<TRoot>(sp => InjectTreeUtilities.CreateInstance<TRoot>(sp));
+        return services.AddScoped<TRoot>(sp => CreateTreeService<TRoot>(sp));
     }
 
     /// <summary>
@@ -85,7 +84,7 @@ public static class ServiceCollectionTreeExtensions
         where TService : class
         where TImplementation : class, TService
     {
-        return services.AddScoped<TService>(sp => InjectTreeUtilities.CreateInstance<TImplementation>(sp));
+        return services.AddScoped<TService>(sp => CreateTreeService<TImplementation>(sp));
     }
 
     /// <summary>
@@ -97,7 +96,7 @@ public static class ServiceCollectionTreeExtensions
     public static IServiceCollection AddTreeTransient<TRoot>(this IServiceCollection services)
         where TRoot : class
     {
-        return services.AddTransient<TRoot>(sp => InjectTreeUtilities.CreateInstance<TRoot>(sp));
+        return services.AddTransient<TRoot>(sp => CreateTreeService<TRoot>(sp));
     }
 
     /// <summary>
@@ -111,6 +110,14 @@ public static class ServiceCollectionTreeExtensions
         where TService : class
         where TImplementation : class, TService
     {
-        return services.AddTransient<TService>(sp => InjectTreeUtilities.CreateInstance<TImplementation>(sp));
+        return services.AddTransient<TService>(sp => CreateTreeService<TImplementation>(sp));
+    }
+
+    private static T CreateTreeService<T>(IServiceProvider serviceProvider)
+        where T : class
+    {
+        // The container owns the instance: the reset handle is deliberately not kept.
+        InjectTreeUtilities.CreateInstance<T>(serviceProvider, out var instance);
+        return instance;
     }
 }
